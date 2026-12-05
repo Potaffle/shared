@@ -42,7 +42,7 @@ Each session's conversation is temporary; the repo is not. A fresh session must 
 
 - `CLAUDE.md`: standing facts and rules for that repo.
 - `HANDOVER.md`: current state, decisions with dates and their reasons, open items and next steps.
-- `shared/RULES.md`: rules for every repo. `shared/ARCHITECTURE.md` (this file): the model behind them.
+- `shared/RULES.md`: rules for every repo. Its General part is identical in all of Yazeed's projects; a rule "for all projects" is added by each project's backend session (one adds it and messages the others). `shared/ARCHITECTURE.md` (this file): the model behind them.
 - Claude's own memory files per project are backed up in `backend/restore/memory/<repo>/` by `/fclear`.
 
 ### Clearing and rebuilding
@@ -59,7 +59,7 @@ Each session's conversation is temporary; the repo is not. A fresh session must 
 
 ### Starting a new project with this culture
 
-1. Create a `shared` repo for the project: copy `RULES.md` (change the project-specific sections) and Part 1 of this file.
+1. Create a `shared` repo for the project: copy the General part of `RULES.md` word for word, write a new Project part, and copy Part 1 of this file.
 2. Create the backend or coordinator repo first, with a `CLAUDE.md` that imports `@shared/RULES.md` and says it is the coordinator, plus `HANDOVER.md`.
 3. Add `/fclear` to it and an `initializer` repo with `/finit`, adapted from Potaffle's.
 4. Start the app sessions from the backend session, so they are linked.
