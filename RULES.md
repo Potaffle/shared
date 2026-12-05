@@ -51,6 +51,10 @@ When Yazeed asks for a rule "for all projects", the backend session adds it to i
 - Everything stays on free tiers (for example Supabase Free, Cloudflare Pages, GitHub Free). The owner pays nothing monthly.
 - Paid options only when Yazeed asks for them (2026-12-05). Then list them with their monthly cost and what they add, and let him choose. Never pick a paid option or a trial on your own.
 - The server is trusted, the client is not: prices and totals are computed and stored server-side; a client never sends a trusted total.
+- Every public website ships with a designed link preview and search and AI files (Yazeed, 2026-12-05):
+  - Link preview (WhatsApp, Messenger, Telegram, X, LinkedIn and others): a 1200×630 image (a brand photo with a brand-colour overlay and the logo centred, JPG under about 300 KB) and a good title and description per page, in that page's language. Full Open Graph and Twitter tags, with og:image and og:url absolute on the host that serves the build (staging URL on staging, production URL on production).
+  - Search and AI files: `robots.txt`, `sitemap.xml` (with hreflang when there is more than one language), `llms.txt` and `llms-full.txt` generated from the site's content, JSON-LD structured data, favicons and a web manifest, a meta description per page, and correct `lang` and `dir`.
+  - Staging stays out of search (noindex, robots `Disallow`) but lets link-preview bots read pages and images, so sharing can be tested before production.
 
 ## 5a. What's new and wording (Yazeed, 2026-11-12)
 
