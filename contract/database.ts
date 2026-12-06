@@ -1590,6 +1590,8 @@ export type Database = {
           corrected_at: string | null
           correction_note: string | null
           day: string | null
+          delivery_orders: number | null
+          delivery_sales: number | null
           difference: number | null
           drawer_start: number | null
           expected: number | null
