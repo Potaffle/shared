@@ -11,6 +11,8 @@
 //             and options (supplyCostFor), with no waste added.
 // Weekly ingredients (frying oil): cost per week / units of their menu item sold per week (or the estimate).
 // Break-even: gross profit % = (sales - ingredient cost) / sales; daily target = monthly costs / gross % / days open.
+// Fixed and dynamic costs over a period (2026-12-07): calendar days, closed days included (costForRange); a whole month
+//             of 500 JD rent is 500. Gross profit targets (grossProfitTargets) still divide by the open days.
 
 export type Unit = 'g' | 'kg' | 'ml' | 'l' | 'piece';
 
@@ -114,7 +116,10 @@ const PER_YEAR: Record<CostPeriod, number> = { week: 52, month: 12, year: 1 };
  */
 export const openDaysPerYear = (daysOpenWeek: number) => daysOpenWeek * 52;
 
-/** A cost paid every `period`, spread over the open days of a year: amount x periods a year / open days a year. */
+/**
+ * A cost paid every `period`, spread over the open days of a year: amount x periods a year / open days a year. Only for
+ * the gross profit targets; what a day, week or month actually cost uses calendar days (costForRange).
+ */
 export function costPerOpenDay(amount: number, period: CostPeriod, daysOpenWeek: number): number {
   const days = openDaysPerYear(daysOpenWeek);
   return days > 0 ? (amount * PER_YEAR[period]) / days : 0;
@@ -123,32 +128,98 @@ export function costPerOpenDay(amount: number, period: CostPeriod, daysOpenWeek:
 /** A cost as a monthly amount (for showing the list's total): amount x periods a year / 12. */
 export const costPerMonth = (amount: number, period: CostPeriod) => (amount * PER_YEAR[period]) / 12;
 
+const DAY_MS = 86_400_000;
+const utcDay = (ymd: string) => {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+};
+const daysInMonth = (y: number, m0: number) => new Date(Date.UTC(y, m0 + 1, 0)).getUTCDate();
+const daysInYear = (y: number) => ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365);
+
+/** Calendar days from `from` to `to` (YYYY-MM-DD), both counted; 0 when `to` is before `from`. */
+export const calendarDays = (from: string, to: string) => Math.max(0, Math.round((utcDay(to) - utcDay(from)) / DAY_MS) + 1);
+
 /**
- * Daily gross profit target (Yazeed, 2026-11-26): the gross profit an open day needs so the fixed costs are covered.
- * Sum of every active fixed cost per open day. Example: rent 700 a month + salaries 900 a month + gas 8 a week
- * = (700 x 12 + 900 x 12 + 8 x 52) / (6 x 52) = 19,616 / 312 = 62.872 a day.
+ * What a cost paid every `period` costs over the calendar days `from`..`to` (YYYY-MM-DD, both counted), closed days
+ * included (Yazeed, 2026-12-07): rent 500 a month is 500 / 31 a day in December, and a whole month is exactly 500 however
+ * many days were open. Week: amount / 7 a day. Month: amount x (its days in the range / days in that month). Year:
+ * amount x (its days in the range / days in that year). Day, week and month views pass their whole range (a month
+ * from the 1st to its last day), also while it is still running, so the month shows the full 500 from the 1st.
  */
-export function dailyGrossProfitTarget(costs: readonly Pick<MonthlyCost, 'amount' | 'active' | 'period'>[], daysOpenWeek: number): number {
-  return costs.filter((c) => c.active).reduce((t, c) => t + costPerOpenDay(Number(c.amount), c.period ?? 'month', daysOpenWeek), 0);
+export function costForRange(amount: number, period: CostPeriod, from: string, to: string): number {
+  const months = new Map<string, number>();
+  const years = new Map<number, number>();
+  let days = 0;
+  for (let ms = utcDay(from); ms <= utcDay(to); ms += DAY_MS) {
+    const d = new Date(ms);
+    const y = d.getUTCFullYear();
+    const key = `${y}-${d.getUTCMonth()}`;
+    months.set(key, (months.get(key) ?? 0) + 1);
+    years.set(y, (years.get(y) ?? 0) + 1);
+    days++;
+  }
+  if (period === 'week') return (amount * days) / 7;
+  let t = 0;
+  if (period === 'month') {
+    for (const [key, n] of months) {
+      const [y, m0] = key.split('-').map(Number);
+      t += (amount * n) / daysInMonth(y, m0);
+    }
+  } else {
+    for (const [y, n] of years) t += (amount * n) / daysInYear(y);
+  }
+  return t;
 }
+
+/** Every active fixed cost (Monthly costs list) over `from`..`to` by calendar days (costForRange). */
+export function fixedCostsForRange(costs: readonly Pick<MonthlyCost, 'amount' | 'active' | 'period'>[], from: string, to: string): number {
+  return costs.filter((c) => c.active).reduce((t, c) => t + costForRange(Number(c.amount), c.period ?? 'month', from, to), 0);
+}
+
+/**
+ * Gross profit targets (Yazeed, 2026-12-07): the gross profit (sales - item costs) that covers every active cost in the
+ * Monthly costs list. Year = sum of each cost x its periods a year (month x 12, week x 52, year x 1); month = year / 12;
+ * week = year / 52; day = year / open days a year (days open a week x 52), because only open days earn. Extra days
+ * closed beyond the usual week are accounted for by the owner himself (no setting). Example: rent 700 a month +
+ * salaries 900 a month + gas 8 a week = 19,616 a year; 1,634.667 a month; 377.231 a week; 62.872 an open day (6 a week).
+ */
+export interface GrossProfitTargets {
+  year: number;
+  month: number;
+  week: number;
+  day: number;
+}
+export function grossProfitTargets(costs: readonly Pick<MonthlyCost, 'amount' | 'active' | 'period'>[], daysOpenWeek: number): GrossProfitTargets {
+  const year = costs.filter((c) => c.active).reduce((t, c) => t + Number(c.amount) * PER_YEAR[c.period ?? 'month'], 0);
+  const open = openDaysPerYear(daysOpenWeek);
+  return { year, month: year / 12, week: year / 52, day: open > 0 ? year / open : 0 };
+}
+
+/** The daily target alone (grossProfitTargets().day). */
+export const dailyGrossProfitTarget = (costs: readonly Pick<MonthlyCost, 'amount' | 'active' | 'period'>[], daysOpenWeek: number) =>
+  grossProfitTargets(costs, daysOpenWeek).day;
+
+/** A cost as a yearly amount: amount x periods a year. */
+export const costPerYear = (amount: number, period: CostPeriod) => amount * PER_YEAR[period];
 
 /** Key of a menu item or option for the sold-units map of dynamicSupplyCosts. */
 export const soldKey = (t: { itemId?: string | null; optionId?: string | null }) => (t.optionId ? `o:${t.optionId}` : `i:${t.itemId}`);
 
 /**
- * Dynamic supplies over a period (Yazeed, 2026-11-26): each active dynamic supply's pool = costPerOpenDay x the
- * period's open days (days with sales in it); the pool is shared over the linked items and options sold in the
- * period, weighted by supply_uses.qty (Small 1, Medium 2; free ones count too). Returns the cost per unit sold of each
- * item or option (soldKey), the total pool, and the part of the pool nothing linked sold to carry.
- * Today = 1 open day; a week = its days with sales; for an item page, use the last 30 days to get a typical cost.
+ * Dynamic supplies over a period (Yazeed, 2026-11-26; calendar days since 2026-12-07): each active dynamic supply's
+ * pool = what it costs over the calendar days `from`..`to` (costForRange: oil 300 a month is 300 for a whole month, open
+ * days or not); the pool is shared over the linked items and options sold in the range, weighted by supply_uses.qty
+ * (Small 1, Medium 2; free ones count too). Returns the cost per unit sold of each item or option (soldKey), the total
+ * pool, and the part of the pool nothing linked sold to carry. Views pass their whole range (Day: today; a month: the
+ * 1st to its last day); for an item page, use the last 30 days to get a typical cost.
  */
-export function dynamicSupplyCosts(supplies: readonly Supply[], uses: readonly SupplyUse[], sold: ReadonlyMap<string, number>, openDays: number, daysOpenWeek: number): { perUnit: Map<string, number>; pool: number; unallocated: number } {
+export function dynamicSupplyCosts(supplies: readonly Supply[], uses: readonly SupplyUse[], sold: ReadonlyMap<string, number>, from: string, to: string): { perUnit: Map<string, number>; pool: number; unallocated: number } {
   const perUnit = new Map<string, number>();
   let pool = 0;
   let unallocated = 0;
   for (const s of supplies) {
     if (s.kind !== 'dynamic' || s.active === false || !s.period) continue;
-    const p = costPerOpenDay(Number(s.price), s.period, daysOpenWeek) * openDays;
+    const p = costForRange(Number(s.price), s.period, from, to);
     pool += p;
     const mine = uses.filter((u) => u.supply_id === s.id);
     const weight = mine.reduce((t, u) => t + Number(u.qty) * (sold.get(soldKey({ itemId: u.menu_item_id, optionId: u.menu_option_id })) ?? 0), 0);
@@ -160,6 +231,24 @@ export function dynamicSupplyCosts(supplies: readonly Supply[], uses: readonly S
   }
   return { perUnit, pool, unallocated };
 }
+
+/** A delivery app's commission (delivery_apps, backend 20261207100100). */
+export interface DeliveryApp {
+  id: string;
+  app: 'talabat' | 'mythings';
+  name: string;
+  /** % of the line price before the app's discounts (Talabat 21). */
+  commission_pct: number;
+  active: boolean;
+}
+
+/**
+ * Commission a delivery app takes on a line (Yazeed, 2026-12-07): its % of what the line sold for (qty x unit, before
+ * the app's discounts; gifts 0). Counts as part of the line's item cost, so cost and gross profit of delivery orders
+ * include it. Use the app's commission as it stood that day (costDataOn: deliveryApps). The app's monthly fee is a
+ * line in Monthly costs, not here.
+ */
+export const deliveryCommission = (lineSales: number, pct: number) => (lineSales * pct) / 100;
 
 /** expense_months rows: total per month (YYYY-MM-01) and category. */
 export interface ExpenseMonth {
@@ -269,6 +358,8 @@ export interface CostData {
   supplyUses?: SupplyUse[];
   /** Recipe links of menu items and options; without them, the deprecated Recipe.menu_item_id / menu_option_id count as 1 portion. */
   menuRecipes?: MenuRecipe[];
+  /** Delivery app commissions (costDataOn fills them as they stood that day). */
+  deliveryApps?: DeliveryApp[];
   weekly?: WeeklyUnits;
   roundTo?: number;
 }
@@ -428,7 +519,7 @@ export function menuRecipeCost(target: { itemId?: string | null; optionId?: stri
  * version of every ingredient, recipe and recipe line per business day of a change (no names; data null = deleted).
  */
 export interface CostVersion {
-  tbl: 'ingredients' | 'recipes' | 'recipe_lines' | 'supplies' | 'supply_uses' | 'menu_recipes';
+  tbl: 'ingredients' | 'recipes' | 'recipe_lines' | 'supplies' | 'supply_uses' | 'menu_recipes' | 'delivery_apps';
   row_id: string;
   /** Business day of the change; 2000-01-01 is the baseline. */
   day: string;
@@ -444,7 +535,7 @@ export function costDataOn(versions: readonly CostVersion[], day: string): CostD
     const have = last.get(key);
     if (!have || have.day < v.day) last.set(key, v);
   }
-  const out: CostData = { ingredients: [], recipes: [], lines: [], supplies: [], supplyUses: [] };
+  const out: CostData = { ingredients: [], recipes: [], lines: [], supplies: [], supplyUses: [], deliveryApps: [] };
   const links: MenuRecipe[] = [];
   let sawLinks = false;
   const num = (x: unknown) => (x == null ? null : Number(x));
@@ -463,6 +554,8 @@ export function costDataOn(versions: readonly CostVersion[], day: string): CostD
       out.supplyUses!.push({ ...(d as unknown as SupplyUse), qty: Number(d.qty) });
     } else if (v.tbl === 'menu_recipes') {
       links.push({ ...(d as unknown as MenuRecipe), portions: Number(d.portions) });
+    } else if (v.tbl === 'delivery_apps') {
+      out.deliveryApps!.push({ ...(d as unknown as DeliveryApp), name: '', commission_pct: Number(d.commission_pct) });
     }
   }
   // Days before menu_recipes existed have no link versions: the deprecated recipe columns stand in (menuRecipesOf).
@@ -637,3 +730,16 @@ export type CashDayStatus = 'closed' | 'open' | 'not_started' | 'not_closed' | '
 
 /** A close counts as matched when the difference is under half a fils. */
 export const isMatched = (difference: number | null | undefined) => difference != null && Math.abs(difference) < 0.0005;
+
+/** cash_events (backend 20261207100200): the log of a cash day, oldest first. reclose = a close after a reopen; removed = closed with no sales. */
+export type CashEventKind = 'open' | 'close' | 'reopen' | 'reclose' | 'correct' | 'removed';
+export interface CashEvent {
+  id: number;
+  branch: string;
+  day: string;
+  event: CashEventKind;
+  at: string;
+  by_user: string | null;
+  /** Null on past reopens (never saved) and for accounts without a name. */
+  by_name: string | null;
+}

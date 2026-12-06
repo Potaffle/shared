@@ -150,6 +150,36 @@ export type Database = {
         }
         Relationships: []
       }
+      cash_events: {
+        Row: {
+          at: string
+          branch: string
+          by_name: string | null
+          by_user: string | null
+          day: string
+          event: string
+          id: number
+        }
+        Insert: {
+          at?: string
+          branch: string
+          by_name?: string | null
+          by_user?: string | null
+          day: string
+          event: string
+          id?: never
+        }
+        Update: {
+          at?: string
+          branch?: string
+          by_name?: string | null
+          by_user?: string | null
+          day?: string
+          event?: string
+          id?: never
+        }
+        Relationships: []
+      }
       cash_moves: {
         Row: {
           amount: number
@@ -329,6 +359,33 @@ export type Database = {
           name?: string | null
           phone?: string
           points?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      delivery_apps: {
+        Row: {
+          active: boolean
+          app: string
+          commission_pct: number
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          app: string
+          commission_pct?: number
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          app?: string
+          commission_pct?: number
+          id?: string
+          name?: string
           updated_at?: string
         }
         Relationships: []
@@ -607,8 +664,10 @@ export type Database = {
           active: boolean
           blurb: string | null
           category_id: string
+          channel: string
           config: Database["public"]["Enums"]["menu_config"]
           description: string | null
+          display_price: number | null
           id: string
           image_path: string | null
           kind: string
@@ -627,8 +686,10 @@ export type Database = {
           active?: boolean
           blurb?: string | null
           category_id: string
+          channel?: string
           config?: Database["public"]["Enums"]["menu_config"]
           description?: string | null
+          display_price?: number | null
           id?: string
           image_path?: string | null
           kind: string
@@ -647,8 +708,10 @@ export type Database = {
           active?: boolean
           blurb?: string | null
           category_id?: string
+          channel?: string
           config?: Database["public"]["Enums"]["menu_config"]
           description?: string | null
+          display_price?: number | null
           id?: string
           image_path?: string | null
           kind?: string
@@ -1636,6 +1699,7 @@ export type Database = {
         Row: {
           active: boolean | null
           component_out: boolean | null
+          family_out: boolean | null
           item_id: string | null
           kind: string | null
           out: boolean | null
@@ -1800,6 +1864,7 @@ export type Database = {
         Args: { p_kind: string; p_menu_item_id: string }
         Returns: Json
       }
+      menu_channel_for: { Args: { p_delivery: string }; Returns: string }
       menu_in_use: {
         Args: { p_item?: string; p_option?: string }
         Returns: boolean

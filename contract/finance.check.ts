@@ -1,7 +1,7 @@
 // Worked examples for finance.ts (2026-11-22/23, checked by hand). Run after any change to the cost rules:
 //   node --experimental-strip-types --no-warnings shared/contract/finance.check.ts
 // Not imported by the apps; no build, no dependencies.
-import { dynamicSupplyCosts, soldKey, costPerOpenDay, costPerMonth, dailyGrossProfitTarget, openDaysPerYear, costAll, costDataOn, menuRecipeCost, menuRecipesOf, unknownSauceCost, type MenuRecipe, costHistory, supplyCostFor, supplyUseCost, ingredientLine, lineUnitsFor, fromGrams, type Ingredient, type Recipe, type RecipeLine, type Supply, type SupplyUse, type CostVersion } from './finance.ts';
+import { dynamicSupplyCosts, soldKey, costPerOpenDay, costPerMonth, dailyGrossProfitTarget, grossProfitTargets, costForRange, fixedCostsForRange, calendarDays, deliveryCommission, openDaysPerYear, costAll, costDataOn, menuRecipeCost, menuRecipesOf, unknownSauceCost, type MenuRecipe, costHistory, supplyCostFor, supplyUseCost, ingredientLine, lineUnitsFor, fromGrams, type Ingredient, type Recipe, type RecipeLine, type Supply, type SupplyUse, type CostVersion } from './finance.ts';
 let fails = 0;
 const eq = (n: string, a: any, b: any) => { const ok = a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) < 1e-9); if (!ok) fails++; console.log(ok ? 'ok  ' : 'FAIL', n, a, ok ? '' : `(want ${b})`); };
 const ing = (id: string, pack_qty: number, unit: any, price: number, extra: Partial<Ingredient> = {}): Ingredient => ({ id, name: id, mode: 'pack', pack_qty, unit, price, weekly_item_id: null, weekly_units_estimate: null, ...extra });
@@ -179,7 +179,31 @@ let n = 0; const line = (recipe_id: string, x: Partial<RecipeLine>): RecipeLine 
   eq('7 days open', dailyGrossProfitTarget([{ amount: 364, active: true, period: 'week' }], 7), 364 / 7);
 }
 
-// Dynamic supplies (2026-11-26): oil 300 a month on fries (Small 1, Medium 2), gas 8 a week on fries and waffle.
+// Targets (2026-12-07): year = sum of costs x periods a year; month / 12; week / 52; day / open days a year.
+{
+  const C = [{ amount: 700, active: true, period: 'month' as const }, { amount: 900, active: true }, { amount: 8, active: true, period: 'week' as const }, { amount: 999, active: false }];
+  const t = grossProfitTargets(C, 6);
+  eq('target a year', t.year, 19616);
+  eq('target a month', t.month, 19616 / 12);
+  eq('target a week', t.week, 19616 / 52);
+  eq('target a day', t.day, 19616 / 312);
+}
+
+// Calendar-day costs (2026-12-07): rent 500 a month, closed days included.
+{
+  eq('December has 31 days', calendarDays('2026-12-01', '2026-12-31'), 31);
+  eq('to before from', calendarDays('2026-12-02', '2026-12-01'), 0);
+  eq('whole December = 500', costForRange(500, 'month', '2026-12-01', '2026-12-31'), 500);
+  eq('whole February = 500', costForRange(500, 'month', '2027-02-01', '2027-02-28'), 500);
+  eq('one December day', costForRange(500, 'month', '2026-12-07', '2026-12-07'), 500 / 31);
+  eq('week over two months', costForRange(500, 'month', '2026-11-28', '2026-12-04'), 500 * 3 / 30 + 500 * 4 / 31);
+  eq('gas 8 a week, a week', costForRange(8, 'week', '2026-12-07', '2026-12-13'), 8);
+  eq('licence 120 a year, whole 2026', costForRange(120, 'year', '2026-01-01', '2026-12-31'), 120);
+  eq('licence a day in 2028 (leap)', costForRange(366, 'year', '2028-02-29', '2028-02-29'), 1);
+  eq('fixed costs, a month', fixedCostsForRange([{ amount: 500, active: true }, { amount: 8, active: true, period: 'week' }, { amount: 50, active: false }], '2026-12-01', '2026-12-31'), 500 + 8 * 31 / 7);
+}
+
+// Dynamic supplies (2026-11-26, calendar days since 2026-12-07): oil 300 a month on fries (Small 1, Medium 2), gas 8 a week on fries and waffle.
 {
   const S: Supply[] = [{ id: 'oil', name: 'oil', pack_qty: 1, unit: 'piece', price: 300, kind: 'dynamic', period: 'month' },
                        { id: 'gas', name: 'gas', pack_qty: 1, unit: 'piece', price: 8, kind: 'dynamic', period: 'week' },
@@ -190,14 +214,20 @@ let n = 0; const line = (recipe_id: string, x: Partial<RecipeLine>): RecipeLine 
                           { id: 'd', supply_id: 'gas', menu_item_id: 'waffle', menu_option_id: null, qty: 1, unit: 'piece' },
                           { id: 'e', supply_id: 'cone', menu_item_id: null, menu_option_id: 'small', qty: 1, unit: 'piece' }];
   const sold = new Map([[soldKey({ optionId: 'small' }), 100], [soldKey({ optionId: 'medium' }), 50], [soldKey({ itemId: 'waffle' }), 20]]);
-  const w = dynamicSupplyCosts(S, U, sold, 6, 6);  // a week of 6 open days
-  eq('week pool', w.pool, (3600 / 312 + 416 / 312) * 6);
-  eq('oil per small (weight 200)', w.perUnit.get('o:small')! - (416 / 312 * 6) / 120, (3600 / 312 * 6) / 200);
-  eq('oil per medium = 2 x small', w.perUnit.get('o:medium')!, (3600 / 312 * 6) * 2 / 200);
-  eq('gas per waffle', w.perUnit.get('i:waffle')!, (416 / 312 * 6) / 120);
+  const m = dynamicSupplyCosts(S, U, sold, '2026-12-01', '2026-12-31');  // December, whatever days were open
+  eq('month pool = 300 oil + 31 days of gas', m.pool, 300 + 8 * 31 / 7);
+  eq('oil per small (weight 200)', m.perUnit.get('o:small')! - (8 * 31 / 7) / 120, 300 / 200);
+  eq('oil per medium = 2 x small', m.perUnit.get('o:medium')!, 300 * 2 / 200);
+  eq('gas per waffle', m.perUnit.get('i:waffle')!, (8 * 31 / 7) / 120);
   eq('static cone not in pool', supplyCostFor({ optionId: 'small' }, S, U).cost, 0.05);
-  const none = dynamicSupplyCosts(S, U, new Map(), 1, 6);
+  const none = dynamicSupplyCosts(S, U, new Map(), '2026-12-07', '2026-12-07');
   eq('nothing sold: all unallocated', none.unallocated, none.pool);
+  eq('a day of oil', none.pool, 300 / 31 + 8 / 7);
+}
+
+// Delivery commission (2026-12-07): Talabat 21% of the line price.
+{
+  eq('21% of 3.000', deliveryCommission(3, 21), 0.63);
 }
 console.log(fails ? `${fails} FAILED` : 'all passed');
 if (fails) process.exit(1);

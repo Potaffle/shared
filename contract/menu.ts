@@ -1,5 +1,7 @@
 /** Menu, pricing and stock keys. Single source of truth for what can be ordered. */
 
+import type { OptionGroup } from './options';
+
 /* ---------- Languages and menu translations ---------- */
 
 /** UI languages of the apps. */
@@ -148,3 +150,49 @@ export function isItemOut(out: Stock, item: Pick<CatalogItem, 'kind' | 'name' | 
 /** Names of the components that put an item out of stock (for a "disabled: fries out" hint). */
 export const outComponents = (out: Stock, item: Pick<CatalogItem, 'components'>) =>
   (item.components ?? []).filter((c) => isOut(out, c.stockKey)).map((c) => c.kind);
+
+/* ---------- Menu v2 (backend 20261207100000 / 20261207100100) ---------- */
+
+/** Which menu an item is on (menu_items.channel). Apps that show our own menu read 'store' only. */
+export type MenuChannel = 'store' | 'talabat' | 'mythings';
+export const MENU_CHANNELS: MenuChannel[] = ['store', 'talabat', 'mythings'];
+/** The menu an order with this delivery value uses (orders.delivery null = store). See menuChannelFor for the switch-over. */
+export const channelOf = (delivery: string | null | undefined): MenuChannel => (delivery === 'talabat' || delivery === 'mythings' ? delivery : 'store');
+/**
+ * The menu an order's lines must come from: the delivery app's own once it has an active item, else store (while the
+ * app's menu is still being set up). Same rule as the database's menu_channel_for() and create-order.
+ */
+export function menuChannelFor(delivery: string | null | undefined, items: readonly { channel: string; active: boolean }[]): MenuChannel {
+  const c = channelOf(delivery);
+  return c !== 'store' && items.some((i) => i.channel === c && i.active) ? c : 'store';
+}
+
+/**
+ * Whether a database menu item is sold out (Yazeed, 2026-12-07): its own stock key, its family key (stock key = kind,
+ * "all fries" / "all waffles"), or any component's stock key is out. Same rule as the menu_availability view.
+ */
+export function isMenuItemOut(out: Stock, item: { stock_key: string; kind: string }, components: readonly { stock_key: string; kind: string }[] = []): boolean {
+  if (isOut(out, item.stock_key) || isOut(out, item.kind)) return true;
+  return components.some((c) => isOut(out, c.stock_key) || isOut(out, c.kind));
+}
+
+/**
+ * Price shown on menus and the self-order grid: menu_items.display_price when set, else the cheapest way to order the
+ * item: its base price with the cheapest active option of every active required top-level group (a replace group's
+ * option price takes the place of the base; an add group's adds; a group with free picks adds nothing). Classic Fries
+ * with base 0 and a required Size (Small 1, Medium 2) shows 1.
+ */
+export function fromPrice(item: { price: number | string; display_price?: number | string | null }, groups: readonly OptionGroup[] = []): number {
+  if (item.display_price !== null && item.display_price !== undefined) return Number(item.display_price);
+  let base = Number(item.price);
+  let extras = 0;
+  for (const g of groups) {
+    if (!g.active || !g.required || g.parent_group_id) continue;
+    const prices = g.options.filter((o) => o.active).map((o) => (o.price ?? (g.price_mode === 'replace' ? Number(item.price) : g.extra_price)));
+    if (!prices.length) continue;
+    const cheapest = Math.min(...prices.map(Number));
+    if (g.price_mode === 'replace') base = cheapest;
+    else if (!(g.free_count > 0)) extras += cheapest;
+  }
+  return Math.round((base + extras) * 1000) / 1000;
+}
