@@ -77,7 +77,7 @@ A restaurant system for Potaffle (fries and waffles) in Jordan. Staff take order
 | Repo | Role | Session |
 | --- | --- | --- |
 | `backend` | Supabase as code: migrations, RLS, Edge Functions, deploy workflows. Coordinator. | Potaffle Backend |
-| `counter` | Staff app (PWA) for iPad and phones: orders, stock, kitchen view, the customer keypad. | Potaffle Counter |
+| `counter` | Views app (PWA) for the shop's screens: cashier, kitchen TV, customer keypad. No personal staff accounts (2026-12-07); staff access on phones will be a separate app. May be renamed Potaffle View later. | Potaffle Counter |
 | `order` | Customer ordering by QR (parked). | Potaffle Order |
 | `admin` | Owner app (parked). | Potaffle Admin |
 | `website` | Public website. | Potaffle Website |
