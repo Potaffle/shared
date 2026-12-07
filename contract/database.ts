@@ -159,6 +159,7 @@ export type Database = {
           day: string
           event: string
           id: number
+          note: string | null
         }
         Insert: {
           at?: string
@@ -168,6 +169,7 @@ export type Database = {
           day: string
           event: string
           id?: never
+          note?: string | null
         }
         Update: {
           at?: string
@@ -177,6 +179,7 @@ export type Database = {
           day?: string
           event?: string
           id?: never
+          note?: string | null
         }
         Relationships: []
       }

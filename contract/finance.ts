@@ -742,4 +742,6 @@ export interface CashEvent {
   by_user: string | null;
   /** Null on past reopens (never saved) and for accounts without a name. */
   by_name: string | null;
+  /** The note written at this entry: a close's note (only when it changed) or a correction's note (backend 20261207160000). */
+  note: string | null;
 }
