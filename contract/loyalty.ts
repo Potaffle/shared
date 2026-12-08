@@ -6,16 +6,19 @@
 // approved and completed orders: today's are pending, usable from the next business day (05:00 Amman).
 //
 // Rewards: an item with menu_items.reward_cost is free for that many usable points per unit (fries 10, waffle 20).
-// The free part is the item's base price; extras are paid. Any number of rewards, any qty per line, any day, as long
+// Since 20261208100000 points and the reward cost are per family (kind): every fries item earns the same points, and
+// each item has a reward switch (reward_cost set = on; the database gives it the family's cost). The free part is the
+// item's cheapestPrice (menu.ts): base with the cheapest required options; a dearer pick and extras are paid. Any number of rewards, any qty per line, any day, as long
 // as the usable points cover them (since 2026-11-08: 40 points buy 4 fries, or 2 fries and a waffle).
 // create-order takes `reward: true` on a line; a line edit sets order_lines.reward_cost (any positive number, the
 // trigger replaces it with the menu's). Refusals are errors whose message starts with reward_points,
 // reward_no_customer, reward_not_allowed or reward_customer (phone change on an order with a reward).
 
 /**
- * keypad_celebrate(): call once after the number is confirmed on the keypad. Returns the reward item slugs ('waffle',
- * 'fries') whose cost the customer's USABLE points reached for the first time, most expensive first, and marks them;
- * play the party for the first one. Taking a reward unmarks it, so it celebrates again once earned again.
+ * keypad_celebrate(): call once after the number is confirmed on the keypad. Returns the reward families ('waffle',
+ * 'fries': menu_items.kind) whose cost the customer's USABLE points reached for the first time, most expensive first,
+ * and marks them; play the party for the first one. Taking any reward of a family unmarks it, so it celebrates again
+ * once earned again. (Before 20261208100000 these were item slugs; the Classic slugs equal their kinds.)
  */
 /** customer_points(phone) and keypad_points() / keypad_phone(phone). */
 export interface Points {

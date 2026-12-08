@@ -177,13 +177,12 @@ export function isMenuItemOut(out: Stock, item: { stock_key: string; kind: strin
 }
 
 /**
- * Price shown on menus and the self-order grid: menu_items.display_price when set, else the cheapest way to order the
- * item: its base price with the cheapest active option of every active required top-level group (a replace group's
- * option price takes the place of the base; an add group's adds; a group with free picks adds nothing). Classic Fries
- * with base 0 and a required Size (Small 1, Medium 2) shows 1.
+ * The cheapest way to order the item: its base price with the cheapest active option of every active required
+ * top-level group (a replace group's option price takes the place of the base; an add group's adds; a group with free
+ * picks adds nothing), and no optional groups. Classic Fries with base 0 and a required Size (Small 1, Medium 2) is 1.
+ * Also what a free item for points takes off (backend 20261208100000): the rest (a dearer size, extras) is paid.
  */
-export function fromPrice(item: { price: number | string; display_price?: number | string | null }, groups: readonly OptionGroup[] = []): number {
-  if (item.display_price !== null && item.display_price !== undefined) return Number(item.display_price);
+export function cheapestPrice(item: { price: number | string }, groups: readonly OptionGroup[] = []): number {
   let base = Number(item.price);
   let extras = 0;
   for (const g of groups) {
@@ -196,3 +195,15 @@ export function fromPrice(item: { price: number | string; display_price?: number
   }
   return Math.round((base + extras) * 1000) / 1000;
 }
+
+/** Price shown on menus and the self-order grid: menu_items.display_price when set, else cheapestPrice. */
+export function fromPrice(item: { price: number | string; display_price?: number | string | null }, groups: readonly OptionGroup[] = []): number {
+  if (item.display_price !== null && item.display_price !== undefined) return Number(item.display_price);
+  return cheapestPrice(item, groups);
+}
+
+/**
+ * Unit price of a free item for points: the line's unit less the item's cheapest price, never below 0
+ * (backend 20261208100000). A reward Classic Fries picked Medium (2) with cheapest Small (1) pays 1.
+ */
+export const rewardUnit = (unit: number, cheapest: number): number => Math.round(Math.max(0, unit - cheapest) * 1000) / 1000;
