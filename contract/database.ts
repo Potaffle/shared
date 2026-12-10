@@ -305,6 +305,7 @@ export type Database = {
           order_id: string | null
           phone: string | null
           phone_from: string | null
+          self_busy_until: string | null
           state: string
           updated_at: string
         }
@@ -314,6 +315,7 @@ export type Database = {
           order_id?: string | null
           phone?: string | null
           phone_from?: string | null
+          self_busy_until?: string | null
           state?: string
           updated_at?: string
         }
@@ -323,6 +325,7 @@ export type Database = {
           order_id?: string | null
           phone?: string | null
           phone_from?: string | null
+          self_busy_until?: string | null
           state?: string
           updated_at?: string
         }
@@ -1865,6 +1868,10 @@ export type Database = {
         Returns: Json
       }
       keypad_points: { Args: { p_screen?: string }; Returns: Json }
+      keypad_self_busy: {
+        Args: { p_busy: boolean; p_screen?: string }
+        Returns: string
+      }
       line_components: {
         Args: { p_kind: string; p_menu_item_id: string }
         Returns: Json
@@ -1899,6 +1906,8 @@ export type Database = {
       }
       reopen_day: { Args: { p_branch?: string; p_day?: string }; Returns: Json }
       set_admin_pin: { Args: { p_pin: string }; Returns: undefined }
+      set_qr_order: { Args: { p_on: boolean }; Returns: boolean }
+      set_self_order: { Args: { p_on: boolean }; Returns: boolean }
       set_staff: {
         Args: {
           p_email: string
@@ -1923,7 +1932,7 @@ export type Database = {
     Enums: {
       menu_config: "none" | "sauces" | "tops"
       modifier_group: "sauce" | "topping"
-      order_source: "counter" | "qr"
+      order_source: "counter" | "qr" | "kiosk"
       order_status: "pending" | "approved" | "completed" | "cancelled"
       payment_method: "Cash" | "Card" | "CliQ" | "Apple Pay"
       pick_mode: "one" | "many"
@@ -2060,7 +2069,7 @@ export const Constants = {
     Enums: {
       menu_config: ["none", "sauces", "tops"],
       modifier_group: ["sauce", "topping"],
-      order_source: ["counter", "qr"],
+      order_source: ["counter", "qr", "kiosk"],
       order_status: ["pending", "approved", "completed", "cancelled"],
       payment_method: ["Cash", "Card", "CliQ", "Apple Pay"],
       pick_mode: ["one", "many"],

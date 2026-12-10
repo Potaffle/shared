@@ -73,7 +73,8 @@ export interface Order {
   cashPart?: number | null;
   status: OrderStatus;
   /** Where the order came from: created by staff at the counter, or by a customer through the Order app (QR code). */
-  source: 'counter' | 'qr';
+  /** kiosk = self-order on the keypad (backend 20261210140000). */
+  source: 'counter' | 'qr' | 'kiosk';
   /** ISO timestamp the "order ready" WhatsApp message went out (orders.ready_sent_at); null = not yet. Set by notify-ready only. */
   readySentAt?: string | null;
   /**
@@ -244,3 +245,23 @@ export const DELIVERY_COMPANIES: readonly { id: DeliveryCompany; name: string; c
  */
 export const takesOrders = (appMetadata: { role?: string; orders?: string } | null | undefined): boolean =>
   (appMetadata?.role === 'staff' || appMetadata?.role === 'owner') && appMetadata?.orders !== 'none';
+
+// ---------- Self-order and QR ordering (backend 20261210140100, Yazeed 2026-12-10) ----------
+//
+// settings rows (Realtime, everyone reads): `self_order` (boolean, default false) and `qr_order` (boolean, default
+// true). Switch with supabase.rpc('set_self_order', { p_on }) (cashier or admin) and rpc('set_qr_order', { p_on })
+// (admin only). While self_order is on, the Counter and the Admin disable Add order; tapping it offers to stop
+// self-order. counter_screen.self_busy_until: the keypad calls rpc('keypad_self_busy', { p_busy: true }) when a
+// customer starts and about every 30 s while they keep going, and { p_busy: false } when the order is placed or the
+// screen resets; switching self-order off while busy asks first. create-order: the keypad account creates `kiosk`
+// orders (error self_order_off when off), anonymous callers `qr` orders (qr_order_off); both approved, paid false,
+// pay Cash or CliQ, no rewards, gifts or delivery.
+
+export const SELF_ORDER_KEY = 'self_order';
+export const QR_ORDER_KEY = 'qr_order';
+/** How often the keypad renews keypad_self_busy while a customer is ordering. */
+export const SELF_BUSY_RENEW_MS = 30_000;
+
+/** True while a customer is in the middle of a self-order on the keypad. */
+export const keypadSelfBusy = (selfBusyUntil: string | null | undefined, now: number = Date.now()): boolean =>
+  !!selfBusyUntil && new Date(selfBusyUntil).getTime() > now;
