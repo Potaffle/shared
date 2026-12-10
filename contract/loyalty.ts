@@ -6,9 +6,11 @@
 // approved and completed orders: today's are pending, usable from the next business day (05:00 Amman).
 //
 // Rewards: an item with menu_items.reward_cost is free for that many usable points per unit (fries 10, waffle 20).
-// Since 20261208100000 points and the reward cost are per family (kind): every fries item earns the same points, and
-// each item has a reward switch (reward_cost set = on; the database gives it the family's cost). The free part is the
-// item's cheapestPrice (menu.ts): base with the cheapest required options; a dearer pick and extras are paid. Any number of rewards, any qty per line, any day, as long
+// Since 20261210100000 (Yazeed): points are set per item, on store Main items only (sauces, drinks, offers and
+// Talabat / MyThings items earn 0, the database writes it). Only the fries and waffle families can be taken free:
+// reward_cost set = switch on, the cost is fixed by the database (fries 10, waffle 20); any other item is refused
+// (reward_not_allowed). The free part is the item's cheapestPrice (menu.ts): base with the cheapest required options;
+// a dearer pick and extras are paid. Any number of rewards, any qty per line, any day, as long
 // as the usable points cover them (since 2026-11-08: 40 points buy 4 fries, or 2 fries and a waffle).
 // create-order takes `reward: true` on a line; a line edit sets order_lines.reward_cost (any positive number, the
 // trigger replaces it with the menu's). Refusals are errors whose message starts with reward_points,
