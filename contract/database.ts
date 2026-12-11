@@ -1896,6 +1896,7 @@ export type Database = {
           returning_customers: number
         }[]
       }
+      ordering_open: { Args: { p_branch?: string }; Returns: boolean }
       points_of: {
         Args: { p_customer: string; p_day?: string; p_skip_line?: string }
         Returns: Json

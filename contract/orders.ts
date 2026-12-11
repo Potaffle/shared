@@ -264,6 +264,8 @@ export const takesOrders = (appMetadata: { role?: string; orders?: string } | nu
 // Distance: while settings.shop_location is set, a QR order sends `location: { lat, lng }` (browser geolocation);
 // create-order answers 400 location_needed or 403 too_far. rpc('qr_location_check', { p_lat, p_lng }) answers
 // { configured, ok } so the Order app can check right after the language step (configured false = no check yet).
+// Open hours (backend 20261211120000): QR and keypad orders only while today's cash day is open. rpc('ordering_open')
+// (anyone) answers true or false; create-order answers 403 shop_closed otherwise. The shop pin is set (1000 m).
 
 export const SELF_ORDER_KEY = 'self_order';
 export const QR_ORDER_KEY = 'qr_order';
@@ -276,3 +278,5 @@ export const keypadSelfBusy = (selfBusyUntil: string | null | undefined, now: nu
 
 /** create-order errors of a QR order about the customer's position (backend 20261211100000). */
 export type QrLocationError = 'location_needed' | 'too_far';
+/** create-order error for QR and keypad orders while the cash is not open. */
+export const SHOP_CLOSED = 'shop_closed';
