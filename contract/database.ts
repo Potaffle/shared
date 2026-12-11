@@ -1914,6 +1914,7 @@ export type Database = {
       }
       reopen_day: { Args: { p_branch?: string; p_day?: string }; Returns: Json }
       set_admin_pin: { Args: { p_pin: string }; Returns: undefined }
+      set_qr_location_check: { Args: { p_on: boolean }; Returns: boolean }
       set_qr_order: { Args: { p_on: boolean }; Returns: boolean }
       set_self_order: { Args: { p_on: boolean }; Returns: boolean }
       set_staff: {

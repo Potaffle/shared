@@ -266,6 +266,9 @@ export const takesOrders = (appMetadata: { role?: string; orders?: string } | nu
 // { configured, ok } so the Order app can check right after the language step (configured false = no check yet).
 // Open hours (backend 20261211120000): QR and keypad orders only while today's cash day is open. rpc('ordering_open')
 // (anyone) answers true or false; create-order answers 403 shop_closed otherwise. The shop pin is set (1000 m).
+// Testing switch (backend 20261212100000): settings.qr_location_check (default true); rpc('set_qr_location_check',
+// { p_on }) for admins, shown in the Admin's staging build only. Off = qr_location_check answers configured false, so
+// no location is asked and create-order checks no distance.
 
 export const SELF_ORDER_KEY = 'self_order';
 export const QR_ORDER_KEY = 'qr_order';
@@ -280,3 +283,5 @@ export const keypadSelfBusy = (selfBusyUntil: string | null | undefined, now: nu
 export type QrLocationError = 'location_needed' | 'too_far';
 /** create-order error for QR and keypad orders while the cash is not open. */
 export const SHOP_CLOSED = 'shop_closed';
+
+export const QR_LOCATION_CHECK_KEY = 'qr_location_check';
