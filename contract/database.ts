@@ -674,6 +674,7 @@ export type Database = {
           config: Database["public"]["Enums"]["menu_config"]
           description: string | null
           display_price: number | null
+          display_prices: number[]
           id: string
           image_path: string | null
           kind: string
@@ -696,6 +697,7 @@ export type Database = {
           config?: Database["public"]["Enums"]["menu_config"]
           description?: string | null
           display_price?: number | null
+          display_prices?: number[]
           id?: string
           image_path?: string | null
           kind: string
@@ -718,6 +720,7 @@ export type Database = {
           config?: Database["public"]["Enums"]["menu_config"]
           description?: string | null
           display_price?: number | null
+          display_prices?: number[]
           id?: string
           image_path?: string | null
           kind?: string

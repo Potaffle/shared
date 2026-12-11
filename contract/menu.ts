@@ -196,6 +196,20 @@ export function cheapestPrice(item: { price: number | string }, groups: readonly
   return Math.round((base + extras) * 1000) / 1000;
 }
 
+/**
+ * Prices shown side by side on the QR and keypad main menus (backend 20261211140000): menu_items.display_prices
+ * (up to 3, in order, for example fries 1 | 2 | 4) when set, else one price, cheapestPrice. display_price is always
+ * the first of display_prices (kept by trigger).
+ */
+export function displayPrices(
+  item: { price: number | string; display_price?: number | string | null; display_prices?: readonly (number | string)[] | null },
+  groups: readonly OptionGroup[] = [],
+): number[] {
+  const set = (item.display_prices ?? []).map(Number).filter((n) => Number.isFinite(n)).slice(0, 3);
+  if (set.length) return set;
+  return [fromPrice(item, groups)];
+}
+
 /** Price shown on menus and the self-order grid: menu_items.display_price when set, else cheapestPrice. */
 export function fromPrice(item: { price: number | string; display_price?: number | string | null }, groups: readonly OptionGroup[] = []): number {
   if (item.display_price !== null && item.display_price !== undefined) return Number(item.display_price);
