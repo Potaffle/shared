@@ -1900,6 +1900,10 @@ export type Database = {
         Args: { p_customer: string; p_day?: string; p_skip_line?: string }
         Returns: Json
       }
+      qr_location_check: {
+        Args: { p_lat: number; p_lng: number }
+        Returns: Json
+      }
       release_order_entry: {
         Args: { p_device: string; p_screen?: string }
         Returns: undefined
@@ -1921,6 +1925,10 @@ export type Database = {
       set_user_role: {
         Args: { p_email: string; p_role: string }
         Returns: undefined
+      }
+      shop_distance_m: {
+        Args: { p_lat: number; p_lng: number }
+        Returns: number
       }
       stock_key_in_use: { Args: { p_key: string }; Returns: boolean }
       sync_cash_state: {

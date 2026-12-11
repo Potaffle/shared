@@ -254,8 +254,16 @@ export const takesOrders = (appMetadata: { role?: string; orders?: string } | nu
 // self-order. counter_screen.self_busy_until: the keypad calls rpc('keypad_self_busy', { p_busy: true }) when a
 // customer starts and about every 30 s while they keep going, and { p_busy: false } when the order is placed or the
 // screen resets; switching self-order off while busy asks first. create-order: the keypad account creates `kiosk`
-// orders (error self_order_off when off), anonymous callers `qr` orders (qr_order_off); both approved, paid false,
-// pay Cash or CliQ, no rewards, gifts or delivery.
+// orders (error self_order_off when off), anonymous callers `qr` orders (qr_order_off); pay Cash or CliQ, no rewards,
+// gifts or delivery.
+//
+// Pay first (backend 20261211100000, 2026-12-11): `kiosk` and `qr` orders start `pending`, paid false. The cashier
+// approves when the customer pays (set status approved; the database marks it paid) and may set `pay` to how they
+// paid (Cash, Card or CliQ). Then call notify-ready { order_id, kind: 'received' } once, which sends the WhatsApp
+// "order received" for an order with a phone. Pending orders stay off the kitchen screen and earn no points.
+// Distance: while settings.shop_location is set, a QR order sends `location: { lat, lng }` (browser geolocation);
+// create-order answers 400 location_needed or 403 too_far. rpc('qr_location_check', { p_lat, p_lng }) answers
+// { configured, ok } so the Order app can check right after the language step (configured false = no check yet).
 
 export const SELF_ORDER_KEY = 'self_order';
 export const QR_ORDER_KEY = 'qr_order';
@@ -265,3 +273,6 @@ export const SELF_BUSY_RENEW_MS = 30_000;
 /** True while a customer is in the middle of a self-order on the keypad. */
 export const keypadSelfBusy = (selfBusyUntil: string | null | undefined, now: number = Date.now()): boolean =>
   !!selfBusyUntil && new Date(selfBusyUntil).getTime() > now;
+
+/** create-order errors of a QR order about the customer's position (backend 20261211100000). */
+export type QrLocationError = 'location_needed' | 'too_far';

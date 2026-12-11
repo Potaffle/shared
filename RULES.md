@@ -91,6 +91,6 @@ When Yazeed asks for a rule "for all projects", the backend session adds it to i
 
 ## P3. Product rules
 
-- Payments: Cash and CliQ only on QR and on the keypad's self-order. The Counter also takes Card, and a split of cash plus one other method. Every order starts `approved` (Yazeed, 2026-12-10): QR and self-order orders go straight in as not paid, and the customer pays at the counter. The Admin switches QR ordering on and off; the cashier or the Admin switches self-order.
+- Payments: Cash and CliQ only on QR and on the keypad's self-order. The Counter also takes Card, and a split of cash plus one other method. Pay first (Yazeed, 2026-12-11): QR and self-order orders start `pending` and not paid; the cashier approves when the customer pays at the counter, which marks the order paid, and only then does the kitchen see it. Counter orders start `approved`. QR orders are only taken within a set distance of the shop (the customer's location is needed). The Admin switches QR ordering on and off; the cashier or the Admin switches self-order.
 - The customer's phone number is the customer identity. Store it normalised as E.164 without spaces (`+9627XXXXXXXX`). Validate Jordanian mobiles (`7[789]` + 7 digits). The Counter and the keypad also take other countries' numbers, E.164 with 8 to 15 digits; the Order app (QR) stays Jordan only. Format only for display.
 - Order lines snapshot name, modifiers and unit price at order time, so menu edits never change history.
