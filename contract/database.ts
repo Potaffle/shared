@@ -1427,6 +1427,161 @@ export type Database = {
         }
         Relationships: []
       }
+      social_daily: {
+        Row: {
+          account_id: string
+          breakdown: string
+          collected_at: string
+          day: string
+          metric: string
+          platform: string
+          value: number
+        }
+        Insert: {
+          account_id: string
+          breakdown?: string
+          collected_at?: string
+          day: string
+          metric: string
+          platform: string
+          value: number
+        }
+        Update: {
+          account_id?: string
+          breakdown?: string
+          collected_at?: string
+          day?: string
+          metric?: string
+          platform?: string
+          value?: number
+        }
+        Relationships: []
+      }
+      social_media: {
+        Row: {
+          account_id: string
+          caption: string | null
+          first_seen: string
+          media_id: string
+          media_type: string | null
+          permalink: string | null
+          platform: string
+          posted_at: string | null
+          product_type: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          caption?: string | null
+          first_seen?: string
+          media_id: string
+          media_type?: string | null
+          permalink?: string | null
+          platform?: string
+          posted_at?: string | null
+          product_type?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          caption?: string | null
+          first_seen?: string
+          media_id?: string
+          media_type?: string | null
+          permalink?: string | null
+          platform?: string
+          posted_at?: string | null
+          product_type?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      social_media_stats: {
+        Row: {
+          collected_at: string
+          day: string
+          media_id: string
+          metric: string
+          value: number
+        }
+        Insert: {
+          collected_at?: string
+          day: string
+          media_id: string
+          metric: string
+          value: number
+        }
+        Update: {
+          collected_at?: string
+          day?: string
+          media_id?: string
+          metric?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_media_stats_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "social_media"
+            referencedColumns: ["media_id"]
+          },
+        ]
+      }
+      social_raw: {
+        Row: {
+          account_id: string
+          collected_at: string
+          data: Json
+          day: string
+          metric: string
+          platform: string
+        }
+        Insert: {
+          account_id: string
+          collected_at?: string
+          data: Json
+          day: string
+          metric: string
+          platform: string
+        }
+        Update: {
+          account_id?: string
+          collected_at?: string
+          data?: Json
+          day?: string
+          metric?: string
+          platform?: string
+        }
+        Relationships: []
+      }
+      social_runs: {
+        Row: {
+          counts: Json | null
+          day: string
+          errors: Json | null
+          finished_at: string | null
+          ok: boolean | null
+          started_at: string
+        }
+        Insert: {
+          counts?: Json | null
+          day: string
+          errors?: Json | null
+          finished_at?: string | null
+          ok?: boolean | null
+          started_at?: string
+        }
+        Update: {
+          counts?: Json | null
+          day?: string
+          errors?: Json | null
+          finished_at?: string | null
+          ok?: boolean | null
+          started_at?: string
+        }
+        Relationships: []
+      }
       stock: {
         Row: {
           key: string
