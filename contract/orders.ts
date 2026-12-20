@@ -85,6 +85,8 @@ export interface Order {
   receivedMsg?: 'sent' | 'failed' | null;
   /** The delivery company that brought it (orders.delivery, 2026-11-26); null or absent = our own. See DELIVERY_COMPANIES. */
   delivery?: DeliveryCompany | null;
+  /** When its lines last changed after it was created (orders.edited_at, backend 20261220130000); null = never. */
+  editedAt?: string | null;
 }
 
 export const lineTotal = (l: OrderLine) => l.qty * l.unit;
