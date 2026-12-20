@@ -1252,6 +1252,44 @@ export type Database = {
           },
         ]
       }
+      recipe_costs: {
+        Row: {
+          complete: boolean
+          computed_at: string
+          per_portion: number
+          portions: number
+          recipe_id: string
+          recommended: number
+          with_waste: number
+        }
+        Insert: {
+          complete: boolean
+          computed_at?: string
+          per_portion: number
+          portions: number
+          recipe_id: string
+          recommended: number
+          with_waste: number
+        }
+        Update: {
+          complete?: boolean
+          computed_at?: string
+          per_portion?: number
+          portions?: number
+          recipe_id?: string
+          recommended?: number
+          with_waste?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_costs_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: true
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recipe_lines: {
         Row: {
           amount: number
