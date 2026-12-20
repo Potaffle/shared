@@ -307,6 +307,7 @@ export type Database = {
           phone_from: string | null
           self_busy_until: string | null
           state: string
+          takeover_until: string | null
           updated_at: string
         }
         Insert: {
@@ -317,6 +318,7 @@ export type Database = {
           phone_from?: string | null
           self_busy_until?: string | null
           state?: string
+          takeover_until?: string | null
           updated_at?: string
         }
         Update: {
@@ -327,6 +329,7 @@ export type Database = {
           phone_from?: string | null
           self_busy_until?: string | null
           state?: string
+          takeover_until?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1171,6 +1174,7 @@ export type Database = {
           customer_id: string | null
           day_key: string
           delivery: string | null
+          edited_at: string | null
           id: string
           num: number
           paid: boolean
@@ -1193,6 +1197,7 @@ export type Database = {
           customer_id?: string | null
           day_key: string
           delivery?: string | null
+          edited_at?: string | null
           id?: string
           num: number
           paid?: boolean
@@ -1215,6 +1220,7 @@ export type Database = {
           customer_id?: string | null
           day_key?: string
           delivery?: string | null
+          edited_at?: string | null
           id?: string
           num?: number
           paid?: boolean
@@ -1839,6 +1845,7 @@ export type Database = {
           customer_id: string | null
           day_key: string
           delivery: string | null
+          edited_at: string | null
           id: string
           num: number
           paid: boolean
@@ -1899,9 +1906,15 @@ export type Database = {
           returning_customers: number
         }[]
       }
+      order_num_start: { Args: never; Returns: number }
       ordering_open: { Args: { p_branch?: string }; Returns: boolean }
       points_of: {
-        Args: { p_customer: string; p_day?: string; p_skip_line?: string }
+        Args: {
+          p_customer: string
+          p_day?: string
+          p_order?: string
+          p_skip_line?: string
+        }
         Returns: Json
       }
       qr_location_check: {
@@ -1914,7 +1927,6 @@ export type Database = {
       }
       reopen_day: { Args: { p_branch?: string; p_day?: string }; Returns: Json }
       set_admin_pin: { Args: { p_pin: string }; Returns: undefined }
-      set_qr_location_check: { Args: { p_on: boolean }; Returns: boolean }
       set_qr_order: { Args: { p_on: boolean }; Returns: boolean }
       set_self_order: { Args: { p_on: boolean }; Returns: boolean }
       set_staff: {
@@ -1930,10 +1942,6 @@ export type Database = {
       set_user_role: {
         Args: { p_email: string; p_role: string }
         Returns: undefined
-      }
-      shop_distance_m: {
-        Args: { p_lat: number; p_lng: number }
-        Returns: number
       }
       stock_key_in_use: { Args: { p_key: string }; Returns: boolean }
       sync_cash_state: {

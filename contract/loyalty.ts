@@ -25,9 +25,14 @@
 /** customer_points(phone) and keypad_points() / keypad_phone(phone). */
 export interface Points {
   phone: string | null;
-  /** Usable now. */
+  /** Usable now, never below 0 (show this). Points count as soon as their order is paid (instant points, 2026-12-20). */
   available: number;
-  /** Earned today, usable from the next business day. */
+  /**
+   * The real balance; may be below 0 when a paid order whose points were already spent is cancelled (decision B,
+   * 2026-12-20): later purchases pay it back. Missing from check_points (website).
+   */
+  balance?: number;
+  /** Earned on orders that are approved but not paid yet; usable once paid. */
   pending: number;
   /** A reward was already taken today. Informational only since 2026-11-08: rewards have no daily limit. */
   rewardToday: boolean;
@@ -40,11 +45,22 @@ export const previewPoints = (itemPoints: number, pickedOptionPoints: number[] =
   itemPoints + pickedOptionPoints.reduce((s, p) => s + p, 0);
 
 /**
- * Rewards the customer can still take, cheapest first: cost <= the points left. Pass the points already used by
- * the cart's reward lines as `spent` (CounterScreenCart.spend) so the list shrinks as rewards are added.
+ * Points the customer can spend in the order being built: the balance plus what the order itself earns (its own
+ * points count in the same order, 2026-12-20: 9 points + 1 fries = a free fries) minus its reward lines. Pass the
+ * cart's earned points as `own` (CounterScreenCart.points) and its reward costs as `spent` (CounterScreenCart.spend).
+ * The server checks the same rule (points_of with p_order).
  */
-export const takeableRewards = <T extends { reward_cost: number | null }>(items: T[], points: Points, spent = 0): T[] =>
-  items.filter((i) => i.reward_cost !== null && i.reward_cost <= points.available - spent).sort((a, b) => a.reward_cost! - b.reward_cost!);
+export const spendablePoints = (points: Points, own = 0, spent = 0): number =>
+  (points.balance ?? points.available) + own - spent;
+
+/**
+ * Rewards the customer can still take, cheapest first: cost <= the points left. Pass the points already used by
+ * the cart's reward lines as `spent` and the points the cart earns as `own` (see spendablePoints).
+ */
+export const takeableRewards = <T extends { reward_cost: number | null }>(items: T[], points: Points, spent = 0, own = 0): T[] =>
+  items
+    .filter((i) => i.reward_cost !== null && i.reward_cost <= spendablePoints(points, own, spent))
+    .sort((a, b) => a.reward_cost! - b.reward_cost!);
 
 // ---- Counter screen: the row the Counter writes and the keypad watches (table counter_screen, id 'main') ----
 
@@ -96,6 +112,18 @@ export type OrderEntryClaim =
   | { ok: true }
   | { ok: false; app: OrderEntryApp; seen_at: string };
 export const ORDER_ENTRY_HEARTBEAT_MS = 10_000;
+
+/**
+ * Keypad takeover (backend 20261220130000, 2026-12-20): from Add order or Edit order the cashier (Counter or Admin)
+ * takes over the self-order keypad by setting counter_screen.takeover_until = now + KEYPAD_TAKEOVER_MS, renews it on
+ * every change, and sets it to null when the order is saved or the editor closed. While keypadTakenOver() is true the
+ * keypad shows the manual mirror (state, cart) instead of self-order; it pauses the customer's cart and restores it
+ * where they were when the takeover ends. If the cashier forgets, it runs out and the keypad returns to self-order.
+ * Warn first (triangle !) while keypadSelfBusy (a customer is past the language screen): "their order will be paused".
+ */
+export const KEYPAD_TAKEOVER_MS = 120_000;
+export const keypadTakenOver = (takeoverUntil: string | null | undefined, now: number = Date.now()): boolean =>
+  !!takeoverUntil && new Date(takeoverUntil).getTime() > now;
 export const ORDER_ENTRY_STALE_MS = 30_000;
 
 /** True when another device holds Add order right now (for disabling the button from the Realtime row). */

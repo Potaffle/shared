@@ -254,21 +254,25 @@ export const takesOrders = (appMetadata: { role?: string; orders?: string } | nu
 // self-order. counter_screen.self_busy_until: the keypad calls rpc('keypad_self_busy', { p_busy: true }) when a
 // customer starts and about every 30 s while they keep going, and { p_busy: false } when the order is placed or the
 // screen resets; switching self-order off while busy asks first. create-order: the keypad account creates `kiosk`
-// orders (error self_order_off when off), anonymous callers `qr` orders (qr_order_off); pay Cash or CliQ, no rewards,
-// gifts or delivery.
+// orders (error self_order_off when off), anonymous callers `qr` orders (qr_order_off); pay Cash or CliQ, no gifts
+// or delivery. Free items for points are allowed (2026-12-14), and may spend the order's own points (2026-12-20).
+//
+// Edited orders (backend 20261220130000): orders.edited_at is set when a line is added, removed or changed after the
+// order was created. The kitchen plays the new-order sound and shows "Order #N edited" when it changes on an order
+// it shows (debounce a burst of line writes from one save).
+//
+// Best seller (backend 20261220100000): menu_items.tags 'best_seller' replaces 'signature' (gone). Sauces and Main
+// fries or waffle items only, several per group; chosen in the Admin app. Every sauce shows Spicy or Not spicy
+// (tag 'spicy' present or not).
 //
 // Pay first (backend 20261211100000, 2026-12-11): `kiosk` and `qr` orders start `pending`, paid false. The cashier
 // approves when the customer pays (set status approved; the database marks it paid) and may set `pay` to how they
 // paid (Cash, Card or CliQ). Then call notify-ready { order_id, kind: 'received' } once, which sends the WhatsApp
 // "order received" for an order with a phone. Pending orders stay off the kitchen screen and earn no points.
-// Distance: while settings.shop_location is set, a QR order sends `location: { lat, lng }` (browser geolocation);
-// create-order answers 400 location_needed or 403 too_far. rpc('qr_location_check', { p_lat, p_lng }) answers
-// { configured, ok } so the Order app can check right after the language step (configured false = no check yet).
+// Distance: none since 2026-12-20 (backend 20261220110000). The Order app asks for no location; create-order ignores
+// `location`. rpc('qr_location_check') stays only for old builds and always answers { configured: false, ok: true }.
 // Open hours (backend 20261211120000): QR and keypad orders only while today's cash day is open. rpc('ordering_open')
-// (anyone) answers true or false; create-order answers 403 shop_closed otherwise. The shop pin is set (1000 m).
-// Testing switch (backend 20261212100000): settings.qr_location_check (default true); rpc('set_qr_location_check',
-// { p_on }) for admins, shown in the Admin's staging build only. Off = qr_location_check answers configured false, so
-// no location is asked and create-order checks no distance.
+// (anyone) answers true or false; create-order answers 403 shop_closed otherwise.
 
 export const SELF_ORDER_KEY = 'self_order';
 export const QR_ORDER_KEY = 'qr_order';
@@ -279,9 +283,10 @@ export const SELF_BUSY_RENEW_MS = 30_000;
 export const keypadSelfBusy = (selfBusyUntil: string | null | undefined, now: number = Date.now()): boolean =>
   !!selfBusyUntil && new Date(selfBusyUntil).getTime() > now;
 
-/** create-order errors of a QR order about the customer's position (backend 20261211100000). */
+/** @deprecated No distance check since 2026-12-20; create-order never answers these now. Remove when unused. */
 export type QrLocationError = 'location_needed' | 'too_far';
 /** create-order error for QR and keypad orders while the cash is not open. */
 export const SHOP_CLOSED = 'shop_closed';
 
+/** @deprecated The switch is gone (backend 20261220110000); remove when unused. */
 export const QR_LOCATION_CHECK_KEY = 'qr_location_check';
