@@ -43,8 +43,9 @@ When Yazeed asks for a rule "for all projects", the backend session adds it to i
 ## 4. Environments
 
 - Two separate environments: staging and production, each its own project on every service (never one project with two schemas or two folders).
-- Sessions only ever use staging. Staging credentials live in the shell (for example `SUPABASE_ACCESS_TOKEN`) and are referenced by name, never written into files.
-- No session holds production credentials. Production is changed only by GitHub Actions, triggered by pushes to `production`.
+- Sessions work only on staging. Staging credentials live in the shell (for example `SUPABASE_ACCESS_TOKEN`) and are referenced by name, never written into files.
+- No session has production write access. Production is changed only by GitHub Actions, triggered by pushes to `production`.
+- Read-only production access only if the owner asks (Yazeed, 2026-12-20): a database role that can only read (read-only transactions, a statement timeout, only the tables and views the owner allows, no personal data such as phone numbers), created through the production workflow, with its password kept outside files (Keychain or a shell variable) and used only by the backend session to read.
 
 ## 5. Product habits
 

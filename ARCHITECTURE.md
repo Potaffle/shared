@@ -32,7 +32,7 @@ Some actions are hard to undo or reach outside a session's own folder. They need
 ### Two environments, code as the source of truth
 
 - `main` is **staging** and deploys on every push. `production` is **prod** and is only fast-forwarded from `main`, never committed to directly.
-- Sessions hold staging credentials only. Production is changed only by GitHub Actions on pushes to `production`.
+- Sessions hold staging credentials only, plus a read-only production role where the owner asked for one (backend session only). Production is changed only by GitHub Actions on pushes to `production`.
 - Everything is defined in git: schema as migrations, functions, workflows and app code. Nobody changes production by hand, apart from the few account commands Yazeed runs himself.
 - Each promotion gets release notes on `main` first (`releases/<date>.md` plus an index line). A workflow publishes them as GitHub Releases on the push to `production`.
 
