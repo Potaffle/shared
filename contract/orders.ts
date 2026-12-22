@@ -264,8 +264,13 @@ export const takesOrders = (appMetadata: { role?: string; orders?: string } | nu
 // it shows (debounce a burst of line writes from one save).
 //
 // Best seller (backend 20261220100000): menu_items.tags 'best_seller' replaces 'signature' (gone). Sauces and Main
-// fries or waffle items only, several per group; chosen in the Admin app. Every sauce shows Spicy or Not spicy
-// (tag 'spicy' present or not).
+// fries or waffle items only, several per group; chosen in the Admin app, shown as "Best seller" (English in every
+// language) with Signature's old look. No "Not spicy" tag (dropped 2026-12-23).
+//
+// Not for infants (backend 20261223100000, 2026-12-23): menu_items.tags 'not_for_infants', any item, switched in the
+// Admin app (the Belgian Waffle has it). Shown in self-order (keypad and Order app) and on the website menu as a small
+// grey line with an info icon under the item's name, never a badge:
+// AR 'مش مناسب للأطفال تحت عمر السنة', EN 'Not suitable for children under 1', DE 'Nicht geeignet für Kinder unter 1 Jahr'.
 //
 // Pay first (backend 20261211100000, 2026-12-11): `kiosk` and `qr` orders start `pending`, paid false. The cashier
 // approves when the customer pays (set status approved; the database marks it paid) and may set `pay` to how they
@@ -275,6 +280,13 @@ export const takesOrders = (appMetadata: { role?: string; orders?: string } | nu
 // `location`. rpc('qr_location_check') stays only for old builds and always answers { configured: false, ok: true }.
 // Open hours (backend 20261211120000): QR and keypad orders only while today's cash day is open. rpc('ordering_open')
 // (anyone) answers true or false; create-order answers 403 shop_closed otherwise.
+
+export const NOT_FOR_INFANTS_TAG = 'not_for_infants';
+export const NOT_FOR_INFANTS_TEXT = {
+  AR: 'مش مناسب للأطفال تحت عمر السنة',
+  EN: 'Not suitable for children under 1',
+  DE: 'Nicht geeignet für Kinder unter 1 Jahr',
+} as const;
 
 export const SELF_ORDER_KEY = 'self_order';
 export const QR_ORDER_KEY = 'qr_order';
